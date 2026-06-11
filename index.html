@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="垃圾值日">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>垃圾值日提醒</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f7fb;
+      --ink: #171923;
+      --muted: #687083;
+      --line: rgba(28, 31, 39, 0.1);
+      --panel: rgba(255, 255, 255, 0.86);
+      --blue: #007aff;
+      --green: #34c759;
+      --red: #ff3b30;
+      --yellow: #ffcc00;
+      --shadow: 0 22px 70px rgba(53, 64, 84, 0.16);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      background:
+        linear-gradient(135deg, rgba(0, 122, 255, 0.1), transparent 34%),
+        linear-gradient(225deg, rgba(52, 199, 89, 0.12), transparent 38%),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .shell {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .app-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(160deg, #171923, #3d4859);
+      box-shadow: 0 14px 30px rgba(23, 25, 35, 0.22);
+      flex: 0 0 auto;
+    }
+
+    .bin {
+      width: 24px;
+      height: 26px;
+      position: relative;
+      border: 2px solid #fff;
+      border-top: 0;
+      border-radius: 0 0 6px 6px;
+    }
+
+    .bin::before {
+      content: "";
+      position: absolute;
+      left: -4px;
+      top: -7px;
+      width: 28px;
+      height: 3px;
+      background: #fff;
+      border-radius: 99px;
+    }
+
+    .bin::after {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: -12px;
+      width: 8px;
+      height: 4px;
+      border: 2px solid #fff;
+      border-bottom: 0;
+      border-radius: 6px 6px 0 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.04;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.74);
+      border-radius: 999px;
+      padding: 10px 14px;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+    }
+
+    .controls {
+      padding: 18px;
+      position: sticky;
+      top: 18px;
+    }
+
+    .section-title {
+      margin: 2px 0 14px;
+      font-size: 15px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(247, 249, 252, 0.92);
+      color: var(--ink);
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    input:focus {
+      border-color: rgba(0, 122, 255, 0.72);
+      box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.14);
+      background: #fff;
+    }
+
+    .summary {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .stat {
+      display: grid;
+      gap: 4px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(247, 249, 252, 0.8);
+      border: 1px solid var(--line);
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .stat strong {
+      font-size: 20px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .action {
+      border: 0;
+      min-height: 44px;
+      border-radius: 14px;
+      background: #fff;
+      color: var(--blue);
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 1px var(--line);
+      transition: transform 140ms ease, background 140ms ease;
+    }
+
+    .action:active {
+      transform: scale(0.98);
+    }
+
+    .action.primary {
+      color: #fff;
+      background: var(--blue);
+      box-shadow: 0 10px 24px rgba(0, 122, 255, 0.22);
+    }
+
+    .calendar-panel {
+      padding: 18px;
+      min-width: 0;
+    }
+
+    .calendar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .month-title {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .month-title h2 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: 0;
+    }
+
+    .month-title p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.7);
+      padding: 8px 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+
+    .dot.green {
+      background: var(--green);
+    }
+
+    .dot.red {
+      background: var(--red);
+    }
+
+    .weekdays,
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .weekdays {
+      margin-bottom: 8px;
+    }
+
+    .weekday {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 0;
+    }
+
+    .day {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      min-height: 92px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.7);
+      overflow: hidden;
+      text-align: left;
+      cursor: default;
+      transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+    }
+
+    .day.empty {
+      visibility: hidden;
+    }
+
+    .day.is-duty {
+      cursor: pointer;
+      border-color: rgba(0, 122, 255, 0.34);
+      background:
+        linear-gradient(145deg, rgba(0, 122, 255, 0.13), rgba(255, 255, 255, 0.86) 58%),
+        #fff;
+    }
+
+    .day.is-duty:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 122, 255, 0.62);
+    }
+
+    .day.is-today {
+      box-shadow: inset 0 0 0 2px rgba(255, 204, 0, 0.95);
+    }
+
+    .day.done {
+      color: rgba(23, 25, 35, 0.46);
+      background:
+        linear-gradient(145deg, rgba(52, 199, 89, 0.14), rgba(255, 255, 255, 0.78)),
+        #fff;
+    }
+
+    .day.done::after {
+      content: "";
+      position: absolute;
+      left: 11px;
+      right: 11px;
+      top: 50%;
+      height: 2px;
+      background: rgba(52, 199, 89, 0.9);
+      transform: rotate(-8deg);
+      transform-origin: center;
+    }
+
+    .num {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .is-duty .num {
+      color: #fff;
+      background: var(--blue);
+    }
+
+    .done .num {
+      background: var(--green);
+    }
+
+    .tag {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .tag b {
+      color: var(--blue);
+      font-size: 12px;
+    }
+
+    .done .tag b {
+      color: var(--green);
+    }
+
+    .today-mark {
+      color: #9b6b00;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+      background: rgba(23, 25, 35, 0.88);
+      color: #fff;
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-weight: 800;
+      box-shadow: 0 16px 40px rgba(23, 25, 35, 0.25);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 860px) {
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        position: static;
+      }
+
+      .calendar-head {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .legend {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .shell {
+        width: min(100% - 20px, 1120px);
+        padding-top: 16px;
+      }
+
+      .panel {
+        border-radius: 20px;
+      }
+
+      .calendar-panel,
+      .controls {
+        padding: 12px;
+      }
+
+      .weekdays,
+      .calendar {
+        gap: 5px;
+      }
+
+      .weekday {
+        font-size: 11px;
+      }
+
+      .day {
+        border-radius: 13px;
+        min-height: 66px;
+        padding: 6px;
+      }
+
+      .num {
+        width: 26px;
+        height: 26px;
+        font-size: 13px;
+      }
+
+      .tag {
+        left: 6px;
+        right: 6px;
+        bottom: 7px;
+        font-size: 10px;
+      }
+
+      .tag span {
+        display: none;
+      }
+
+      .button-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="app-icon" aria-hidden="true"><div class="bin"></div></div>
+        <div>
+          <h1>垃圾值日提醒</h1>
+          <p class="subtitle">按宿舍轮值自动标出你的日期</p>
+        </div>
+      </div>
+      <div class="pill" id="todayText"></div>
+    </header>
+
+    <div class="layout">
+      <aside class="panel controls" aria-label="排班设置">
+        <p class="section-title">排班设置</p>
+
+        <div class="field">
+          <label for="monthPicker">查看月份</label>
+          <input id="monthPicker" type="month">
+        </div>
+
+        <div class="field">
+          <label for="startDate">我第一次值日</label>
+          <input id="startDate" type="date">
+        </div>
+
+        <div class="field">
+          <label for="peopleCount">宿舍人数</label>
+          <input id="peopleCount" type="number" min="1" max="12" step="1" value="4">
+        </div>
+
+        <div class="field">
+          <label for="daysPerPerson">每人连续值日天数</label>
+          <input id="daysPerPerson" type="number" min="1" max="31" step="1" value="3">
+        </div>
+
+        <div class="summary">
+          <div class="stat">
+            <span>下一次值日</span>
+            <strong id="nextDuty">正在计算</strong>
+          </div>
+          <div class="stat">
+            <span>本月我的值日</span>
+            <strong id="monthCount">0 天</strong>
+          </div>
+          <div class="stat">
+            <span>轮回周期</span>
+            <strong id="cycleText">12 天</strong>
+          </div>
+        </div>
+
+        <div class="button-row">
+          <button class="action primary" id="jumpNext" type="button">跳到下次</button>
+          <button class="action" id="clearDone" type="button">清空完成</button>
+        </div>
+      </aside>
+
+      <section class="panel calendar-panel" aria-label="值日日历">
+        <div class="calendar-head">
+          <div class="month-title">
+            <h2 id="monthTitle"></h2>
+            <p id="monthSubtitle"></p>
+          </div>
+          <div class="legend" aria-label="图例">
+            <span class="chip"><i class="dot"></i>我的值日</span>
+            <span class="chip"><i class="dot green"></i>已完成</span>
+            <span class="chip"><i class="dot red"></i>今天</span>
+          </div>
+        </div>
+
+        <div class="weekdays" aria-hidden="true">
+          <div class="weekday">一</div>
+          <div class="weekday">二</div>
+          <div class="weekday">三</div>
+          <div class="weekday">四</div>
+          <div class="weekday">五</div>
+          <div class="weekday">六</div>
+          <div class="weekday">日</div>
+        </div>
+        <div class="calendar" id="calendar"></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "trash-duty-ios-schedule";
+    const DONE_KEY = "trash-duty-ios-done-days";
+
+    const $ = (id) => document.getElementById(id);
+    const today = stripTime(new Date());
+    const formatFull = new Intl.DateTimeFormat("zh-CN", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      weekday: "long"
+    });
+    const formatShort = new Intl.DateTimeFormat("zh-CN", {
+      month: "long",
+      day: "numeric",
+      weekday: "short"
+    });
+
+    const controls = {
+      monthPicker: $("monthPicker"),
+      startDate: $("startDate"),
+      peopleCount: $("peopleCount"),
+      daysPerPerson: $("daysPerPerson")
+    };
+
+    let toastTimer = 0;
+    let doneDays = readJson(DONE_KEY, {});
+
+    function pad(num) {
+      return String(num).padStart(2, "0");
+    }
+
+    function dateKey(date) {
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    }
+
+    function monthKey(date) {
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+    }
+
+    function stripTime(date) {
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function parseLocalDate(value) {
+      const [year, month, day] = value.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function daysBetween(a, b) {
+      const start = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+      const end = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+      return Math.round((end - start) / 86400000);
+    }
+
+    function readJson(key, fallback) {
+      try {
+        return JSON.parse(localStorage.getItem(key)) ?? fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveSettings() {
+      const settings = {
+        month: controls.monthPicker.value,
+        startDate: controls.startDate.value,
+        peopleCount: controls.peopleCount.value,
+        daysPerPerson: controls.daysPerPerson.value
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    }
+
+    function loadSettings() {
+      const saved = readJson(STORAGE_KEY, {});
+      const defaultStart = dateKey(today);
+      controls.monthPicker.value = saved.month || monthKey(today);
+      controls.startDate.value = saved.startDate || defaultStart;
+      controls.peopleCount.value = saved.peopleCount || "4";
+      controls.daysPerPerson.value = saved.daysPerPerson || "3";
+    }
+
+    function getConfig() {
+      return {
+        selectedMonth: controls.monthPicker.value,
+        startDate: parseLocalDate(controls.startDate.value),
+        peopleCount: clampInt(controls.peopleCount.value, 1, 12),
+        daysPerPerson: clampInt(controls.daysPerPerson.value, 1, 31)
+      };
+    }
+
+    function clampInt(value, min, max) {
+      const parsed = Number.parseInt(value, 10);
+      if (Number.isNaN(parsed)) return min;
+      return Math.min(max, Math.max(min, parsed));
+    }
+
+    function isMyDuty(date, config) {
+      const delta = daysBetween(config.startDate, date);
+      if (delta < 0) return false;
+      const cycle = config.peopleCount * config.daysPerPerson;
+      return delta % cycle < config.daysPerPerson;
+    }
+
+    function findNextDuty(config) {
+      const searchStart = today > config.startDate ? today : config.startDate;
+      for (let offset = 0; offset < 3660; offset += 1) {
+        const candidate = new Date(searchStart);
+        candidate.setDate(searchStart.getDate() + offset);
+        const key = dateKey(candidate);
+        if (isMyDuty(candidate, config) && !doneDays[key]) return candidate;
+      }
+      return null;
+    }
+
+    function render() {
+      normalizeInputs();
+      saveSettings();
+
+      const config = getConfig();
+      const [year, month] = config.selectedMonth.split("-").map(Number);
+      const firstDay = new Date(year, month - 1, 1);
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const offset = (firstDay.getDay() + 6) % 7;
+      const cycle = config.peopleCount * config.daysPerPerson;
+      const calendar = $("calendar");
+      let dutyCount = 0;
+
+      $("todayText").textContent = `今天 ${formatShort.format(today)}`;
+      $("monthTitle").textContent = `${year} 年 ${month} 月`;
+      $("monthSubtitle").textContent = `${config.peopleCount} 人轮值，每人 ${config.daysPerPerson} 天`;
+      $("cycleText").textContent = `${cycle} 天`;
+      calendar.innerHTML = "";
+
+      for (let i = 0; i < offset; i += 1) {
+        const empty = document.createElement("div");
+        empty.className = "day empty";
+        calendar.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const date = new Date(year, month - 1, day);
+        const key = dateKey(date);
+        const duty = isMyDuty(date, config);
+        const done = Boolean(doneDays[key]);
+        const isToday = key === dateKey(today);
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = [
+          "day",
+          duty ? "is-duty" : "",
+          done && duty ? "done" : "",
+          isToday ? "is-today" : ""
+        ].filter(Boolean).join(" ");
+        cell.disabled = !duty;
+        cell.setAttribute("aria-label", `${formatFull.format(date)}${duty ? " 我的值日" : ""}${done ? " 已完成" : ""}`);
+
+        cell.innerHTML = `
+          <span class="num">${day}</span>
+          ${duty || isToday ? `
+            <span class="tag">
+              <span>${isToday ? "<b class=\"today-mark\">今天</b>" : ""}</span>
+              ${duty ? `<b>${done ? "已完成" : "值日"}</b>` : ""}
+            </span>
+          ` : ""}
+        `;
+
+        if (duty) {
+          dutyCount += 1;
+          cell.addEventListener("click", () => {
+            if (doneDays[key]) {
+              delete doneDays[key];
+              showToast("已恢复为未完成");
+            } else {
+              doneDays[key] = true;
+              showToast("已划掉这一天");
+            }
+            localStorage.setItem(DONE_KEY, JSON.stringify(doneDays));
+            render();
+          });
+        }
+
+        calendar.appendChild(cell);
+      }
+
+      const next = findNextDuty(config);
+      $("nextDuty").textContent = next ? formatShort.format(next) : "暂无";
+      $("monthCount").textContent = `${dutyCount} 天`;
+    }
+
+    function normalizeInputs() {
+      controls.peopleCount.value = clampInt(controls.peopleCount.value, 1, 12);
+      controls.daysPerPerson.value = clampInt(controls.daysPerPerson.value, 1, 31);
+      if (!controls.monthPicker.value) controls.monthPicker.value = monthKey(today);
+      if (!controls.startDate.value) controls.startDate.value = dateKey(today);
+    }
+
+    function showToast(message) {
+      const toast = $("toast");
+      window.clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.classList.add("show");
+      toastTimer = window.setTimeout(() => toast.classList.remove("show"), 1500);
+    }
+
+    function jumpToNext() {
+      const next = findNextDuty(getConfig());
+      if (!next) return;
+      controls.monthPicker.value = monthKey(next);
+      showToast("已跳到下次值日月份");
+      render();
+    }
+
+    function clearDone() {
+      doneDays = {};
+      localStorage.setItem(DONE_KEY, JSON.stringify(doneDays));
+      showToast("已清空完成记录");
+      render();
+    }
+
+    Object.values(controls).forEach((control) => {
+      control.addEventListener("input", render);
+      control.addEventListener("change", render);
+    });
+
+    $("jumpNext").addEventListener("click", jumpToNext);
+    $("clearDone").addEventListener("click", clearDone);
+
+    loadSettings();
+    render();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
